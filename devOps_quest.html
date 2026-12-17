@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevOps Quest</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--dim:#8b949e;--acc:#3fb950;--blue:#58a6ff;--bad:#f85149;--gold:#d29922;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,Segoe UI,sans-serif;min-height:100vh;padding:20px 16px}
+main{max-width:760px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+h1{font:700 22px var(--mono)} h1 span{color:var(--acc)}
+.stats{display:flex;gap:8px;font:13px var(--mono)}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+button{font:inherit;color:var(--text);background:#21262d;border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:disabled{opacity:.6;cursor:default}
+button.primary{background:#238636;border-color:#2ea043}
+.level{text-align:left;padding:18px;background:var(--card);border-radius:12px}
+.level b{display:block;font-size:17px;margin:6px 0 2px} .level small{color:var(--dim)}
+.level i{font:700 13px var(--mono);font-style:normal;color:var(--blue)}
+.level.done{border-color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:6px;margin:12px 0 18px;overflow:hidden}
+.bar div{height:100%;background:var(--acc);transition:width .3s}
+.term{background:#010409;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px;font-family:var(--mono);display:flex;gap:10px;align-items:center}
+.term span{color:var(--acc)}
+.term input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:15px var(--mono)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.list button{text-align:left}
+.slot{min-height:44px;border:1px dashed var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;padding:8px;margin-top:14px;align-items:center;color:var(--dim)}
+.right{border-color:var(--acc)!important;background:#12261a!important}
+.wrong{border-color:var(--bad)!important;background:#2d1517!important}
+.msg{margin-top:16px;padding:12px 14px;border-radius:8px;border:1px solid var(--line)}
+.alert{font:14px var(--mono);color:var(--gold);margin-bottom:8px}
+.muted{color:var(--dim)}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><span>&gt;_</span> DevOps Quest</h1>
+  <div class="stats"><div class="pill" id="score"></div><div class="pill" id="lives"></div><div class="pill" id="rank"></div></div>
+</header>
+<section id="app"></section>
+</main>
+<script>
+const DATA = {"cmd": {"Linux": [["List all files, including hidden ones, with details.", ["ls -la", "ls -al", "ls -l -a", "ls -a -l"], "-l shows details, -a shows hidden files."], ["Show disk space usage in a human readable form.", ["df -h"], "df checks disks, du checks folders."], ["Follow the file app.log live.", ["tail -f app.log"], "-f keeps printing new lines as they arrive."], ["Make deploy.sh executable.", ["chmod +x deploy.sh"], "+x adds execute permission."], ["Find lines containing ERROR in app.log.", ["grep error app.log", "grep 'error' app.log", "grep \"error\" app.log"], "grep searches text. Add -i to ignore case."]], "Git": [["Create and switch to a new branch called fix.", ["git checkout -b fix", "git switch -c fix"], "Work on branches, keep main clean."], ["Stage all changes.", ["git add .", "git add -a", "git add --all"], "Staging picks what goes into the next commit."], ["Commit with the message init", ["git commit -m \"init\"", "git commit -m 'init'", "git commit -m init"], "A commit is a saved snapshot."], ["Download remote changes and merge them into your branch.", ["git pull"], "pull = fetch + merge."], ["Undo the last commit safely by creating a new commit.", ["git revert head"], "revert is safe on shared branches, reset rewrites history."]], "Docker": [["Build an image tagged web from the current folder.", ["docker build -t web ."], "-t names the image, . is the build context."], ["Run image web in the background, host port 8080 to container port 80.", ["docker run -d -p 8080:80 web"], "-p is host:container."], ["List running containers.", ["docker ps", "docker container ls"], "Add -a to see stopped ones too."], ["See the logs of a container named api.", ["docker logs api"], "First place to look when a container dies."], ["Start all services in docker-compose.yml in the background.", ["docker compose up -d", "docker-compose up -d"], "Compose runs multi-container apps."]], "Kubernetes": [["List all pods in the current namespace.", ["kubectl get pods", "kubectl get pod", "kubectl get po"], "A pod is the smallest deployable unit."], ["Show detailed events for a pod named api.", ["kubectl describe pod api"], "Events explain why a pod is stuck."], ["Scale deployment web to 3 replicas.", ["kubectl scale deployment web --replicas=3", "kubectl scale deploy web --replicas=3", "kubectl scale deployment/web --replicas=3"], "Replicas give availability."], ["Apply the config in app.yaml.", ["kubectl apply -f app.yaml"], "Declarative: describe what you want."], ["Roll back deployment web to the previous version.", ["kubectl rollout undo deployment web", "kubectl rollout undo deployment/web", "kubectl rollout undo deploy web", "kubectl rollout undo deploy/web"], "Rollbacks are your safety net."]]}, "pipe": [["Basic CI/CD", ["Checkout code", "Install dependencies", "Run tests", "Build app", "Deploy"]], ["Docker delivery", ["Checkout code", "Run tests", "Build image", "Scan image", "Push to registry", "Deploy container"]], ["Safe release", ["Deploy to staging", "Smoke test staging", "Manual approval", "Deploy to production", "Monitor metrics"]]], "inc": [["ALERT: Website returns 502 Bad Gateway.", [["What do you check first?", ["Reboot the server", "Check if the app container is running", "Delete the logs"], 2, "502 means the proxy cannot reach the app."], ["The container exited. Next?", ["Read docker logs", "Rebuild everything", "Buy a bigger server"], 1, "Logs tell you why it died."], ["Logs say: missing DATABASE_URL. Fix?", ["Hardcode password in code", "Add the env variable and redeploy", "Ignore it"], 2, "Config and secrets live outside code."]]], ["ALERT: Disk is 98% full on the build server.", [["First step?", ["Find what uses space with df and du", "rm -rf /", "Restart Jenkins"], 1, "Measure before deleting anything."], ["Old Docker images take 60 GB. Next?", ["Format the disk", "docker image prune -a", "Stop all builds forever"], 2, "Prune removes images no container uses."], ["Stop it happening again?", ["Check manually every day", "Hope", "Scheduled cleanup plus a disk alert"], 3, "Automate anything that repeats."]]]]};
+const $ = s => document.querySelector(s);
+const el = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const norm = s => s.trim().replace(/\s+/g,' ').toLowerCase();
+
+const LEVELS = [
+  ...Object.keys(DATA.cmd).map(n => ({name:n, type:'cmd', sub:'Type the command'})),
+  {name:'Pipeline Builder', type:'pipe', sub:'Order the CI/CD stages'},
+  {name:'Incident Response', type:'inc', sub:'Fix production problems'}
+];
+// best score per level is saved, so replaying cannot inflate the total
+let best = {};
+try { best = JSON.parse(localStorage.getItem('devopsQuest')) || {}; } catch(e) {}
+let run = null;
+
+const total = () => Object.values(best).reduce((a,b)=>a+b,0) ;
+const rank = s => s>=340?'DevOps Architect':s>=250?'Senior Engineer':s>=100?'DevOps Engineer':'Intern';
+
+function hud(){
+  const live = run ? run.score - (best[run.level.name]||0) : 0;
+  const s = total() + Math.max(0, live);
+  $('#score').textContent = 'Score ' + s;
+  $('#lives').textContent = run ? '♥'.repeat(run.lives) + '♡'.repeat(3-run.lives) : '♥♥♥';
+  $('#rank').textContent = rank(s);
+}
+
+function home(){
+  run = null; hud();
+  const grid = el('div',{className:'grid'});
+  LEVELS.forEach((lv,i) => {
+    const done = lv.name in best;
+    const b = el('button',{className:'level'+(done?' done':''), onclick:()=>start(lv)},
+      el('i',{textContent:'LEVEL '+(i+1)}), el('b',{textContent:lv.name}),
+      el('small',{textContent: done ? 'Cleared · best '+best[lv.name] : lv.sub}));
+    grid.append(b);
+  });
+  const reset = el('button',{textContent:'Reset progress', onclick:()=>{best={};save();home();}});
+  $('#app').replaceChildren(el('p',{className:'muted', textContent:'Pick a level. You get 3 lives in each one.'}), el('br'), grid, el('div',{className:'row'}, reset));
+}
+const save = () => { try { localStorage.setItem('devopsQuest', JSON.stringify(best)); } catch(e) {} };
+
+function start(level){
+  let items;
+  if (level.type==='cmd') items = shuffle(DATA.cmd[level.name]);
+  else if (level.type==='pipe') items = DATA.pipe;
+  else items = DATA.inc.flatMap(([alert,steps]) => steps.map(s => [alert, ...s]));
+  run = {level, items, i:0, score:0, lives:3};
+  show();
+}
+
+function frame(){
+  hud();
+  const card = el('div',{className:'card'});
+  const fill = el('div'); fill.style.width = run.i/run.items.length*100+'%';
+  $('#app').replaceChildren(
+    el('button',{textContent:'← Levels', onclick:home}),
+    el('div',{className:'bar'}, fill), card);
+  return card;
+}
+
+function result(card, ok, points, note){
+  if (ok) run.score += points; else run.lives--;
+  hud();
+  const next = el('button',{className:'primary', textContent:'Next →', onclick:()=>{ run.i++; (run.lives<=0 || run.i>=run.items.length) ? finish() : show(); }});
+  card.append(el('div',{className:'msg '+(ok?'right':'wrong')}, el('b',{textContent: ok?'Correct! +'+points+' ':'Not quite. '}), note), el('div',{className:'row'}, next));
+  next.focus();
+}
+
+function show(){
+  const card = frame(), item = run.items[run.i];
+  ({cmd:showCmd, pipe:showPipe, inc:showInc})[run.level.type](card, item);
+}
+
+function showCmd(card, [task, answers, note]){
+  let tries = 0;
+  const input = el('input',{spellcheck:false, autocomplete:'off', autocapitalize:'off', placeholder:'type command and press Enter'});
+  const hint = el('p',{className:'muted'});
+  const end = (ok) => { input.disabled = true; row.remove(); hint.textContent=''; result(card, ok, tries>1?5:10, ok?note:'Answer: '+answers[0]+' — '+note); };
+  const check = () => {
+    if (input.disabled || !input.value.trim()) return;
+    tries++;
+    if (answers.some(a => norm(a)===norm(input.value))) return end(true);
+    if (tries>=2) return end(false);
+    hint.textContent = "Try once more. Hint: starts with '" + answers[0].split(' ')[0] + "'";
+  };
+  input.onkeydown = e => { if (e.key==='Enter') { e.preventDefault(); check(); } };
+  const row = el('div',{className:'row'},
+    el('button',{className:'primary', textContent:'Run', onclick:check}),
+    el('button',{textContent:'Show answer', onclick:()=>{tries=2; end(false);}}));
+  card.append(el('h3',{textContent:task}), el('div',{className:'term'}, el('span',{textContent:'$'}), input), row, hint);
+  input.focus();
+}
+
+function showPipe(card, [title, correct]){
+  let pool = shuffle(correct); while (pool.join()===correct.join()) pool = shuffle(correct);
+  let picked = [], locked = false;
+  const slot = el('div',{className:'slot'}), bank = el('div',{className:'row'});
+  const check = el('button',{className:'primary', textContent:'Run pipeline', onclick:()=>{
+    locked = true; check.parentNode.remove(); draw();
+    const ok = picked.join()===correct.join();
+    slot.classList.add(ok?'right':'wrong');
+    result(card, ok, 25, correct.join(' → '));
+  }});
+  function draw(){
+    slot.replaceChildren(...(picked.length ? picked.map((s,i)=>el('button',{textContent:(i+1)+'. '+s, disabled:locked, onclick:()=>{picked.splice(i,1);draw();}})) : ['Tap stages below in order']));
+    bank.replaceChildren(...pool.filter(s=>!picked.includes(s)).map(s=>el('button',{textContent:s, onclick:()=>{picked.push(s);draw();}})));
+    check.disabled = picked.length<correct.length;
+  }
+  card.append(el('h3',{textContent:title}), slot, bank, el('div',{className:'row'}, check));
+  draw();
+}
+
+function showInc(card, [alert, question, options, answer, why]){
+  const list = el('div',{className:'list'});
+  options.forEach((o,i) => list.append(el('button',{textContent:o, onclick:()=>{
+    [...list.children].forEach(b=>b.disabled=true);
+    list.children[answer-1].classList.add('right');
+    const ok = i===answer-1;
+    if (!ok) list.children[i].classList.add('wrong');
+    result(card, ok, 15, why);
+  }})));
+  card.append(el('div',{className:'alert', textContent:alert}), el('h3',{textContent:question}), list);
+}
+
+function finish(){
+  const won = run.lives>0, name = run.level.name, score = run.score;
+  if (won) { best[name] = Math.max(best[name]||0, score); save(); }
+  const level = run.level; run = null; hud();
+  $('#app').replaceChildren(el('div',{className:'card center'},
+    el('h2',{textContent: won?'Level cleared 🚀':'Production is down 🔥'}),
+    el('p',{className:'muted', textContent: won? name+': '+score+' points' : 'Out of lives. Try the level again.'}),
+    el('div',{className:'row', style:'justify-content:center'},
+      el('button',{textContent:'Levels', onclick:home}),
+      el('button',{className:'primary', textContent:'Play again', onclick:()=>start(level)}))));
+}
+home();
+</script>
+</body>
+</html>
