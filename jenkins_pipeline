@@ -1,0 +1,20 @@
+pipeline {
+    agent any
+    stages {
+        stage ('code') {
+            steps {
+                git branch: 'main', url: 'https://github.com/Pravee437/devOps_learning_game.git'
+            }
+        }
+        stage ('build') {
+            steps {
+                sh 'docker build -t myimage:v2 .'
+            }
+        }
+        stage ('run') {
+            steps {
+                sh 'docker run -itd --name praveen -p 8081:80 myimage:v2'
+            }
+        }
+    }
+}
